@@ -1,0 +1,122 @@
+services:
+  # ─── PostgreSQL ───────────────────────────────────────────────────────────
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: sentix
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d sentix"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── MLflow Tracking Server ───────────────────────────────────────────────
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.13.0
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    command: >
+      mlflow server
+        --host 0.0.0.0
+        --port 5000
+        --backend-store-uri sqlite:////mlflow/mlflow.db
+        --default-artifact-root /mlflow/artifacts
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # ─── FastAPI Backend ──────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - POSTGRES_URL=postgresql://user:password@db:5432/sentix
+      - ALPHA_VANTAGE_KEY=${ALPHA_VANTAGE_KEY}
+      - NEWS_API_KEY=${NEWS_API_KEY}
+      - FRED_API_KEY=${FRED_API_KEY}
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - MODEL_PATH=/app/models/sentix_model.json
+      - LOG_LEVEL=INFO
+    volumes:
+      # Mount the pre-trained model and processed data into the container
+      - ./models:/app/models:ro
+      - ./data:/app/data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # ─── Streamlit Dashboard ──────────────────────────────────────────────────
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    environment:
+      # The dashboard calls the API using the Docker service name
+      - API_URL=http://api:8000
+      - MODEL_PATH=/app/models/sentix_model.json
+    volumes:
+      # Mount processed data so dashboard can load CSV
+      - ./data:/app/data:ro
+      - ./models:/app/models:ro
+      - ./.streamlit:/app/.streamlit:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # ─── Airflow Orchestrator ────────────────────────────────────────────────
+  airflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    restart: unless-stopped
+    environment:
+      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+      - AIRFLOW__CORE__FERNET_KEY=
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW__CORE__SQL_ALCHEMY_CONN=postgresql+psycopg2://user:password@db:5432/sentix
+      - PYTHONPATH=/opt/airflow
+      - ALPHA_VANTAGE_KEY=${ALPHA_VANTAGE_KEY}
+      - NEWS_API_KEY=${NEWS_API_KEY}
+      - FRED_API_KEY=${FRED_API_KEY}
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+    volumes:
+      - ./src:/opt/airflow/src
+      - ./src/orchestration/dags:/opt/airflow/dags
+      - ./data:/opt/airflow/data
+      - ./models:/opt/airflow/models
+    ports:
+      - "8080:8080"
+    command: standalone
+    depends_on:
+      db:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  mlflow_data:
