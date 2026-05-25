@@ -394,12 +394,27 @@ sentixpredict/
 ## Docker Compose
 
 ```bash
-git clone https://github.com/your-repo/sentixpredict.git
-cd sentixpredict
-cp .env.example .env
-
-docker compose up --build
+git clone -b mvp2-r https://github.com/aochi22/SentixPredict.git
+cd SentixPredict
 ```
+
+Créer le fichier `.env` à la racine du projet :
+
+```dotenv
+POSTGRES_USER=airflow
+POSTGRES_PASSWORD=airflow
+POSTGRES_DB=airflow
+AIRFLOW_FERNET_KEY=1WOuGLzpdKYm8UP26vo_OJ7eTSm-_Mh6y0-lW_EOhy8=
+MLFLOW_TRACKING_URI=http://mlflow:5000
+```
+
+Puis lancer :
+
+```bash
+docker compose up --build -d
+```
+
+Déclencher le pipeline dans Airflow (DAG `sentix_pipeline`) pour entraîner le modèle.
 
 ## Services
 
@@ -408,18 +423,21 @@ docker compose up --build
 | FastAPI | http://localhost:8000 |
 | Swagger | http://localhost:8000/docs |
 | Streamlit | http://localhost:8501 |
+| Airflow | http://localhost:8080 (admin / admin) |
+| MLflow | http://localhost:5000 |
 | PostgreSQL | localhost:5432 |
 
 ---
 
 # 🔑 Variables d’Environnement
 
-```dotenv
-POSTGRES_URL= TBD
-ALPHA_VANTAGE_KEY=F7X91FPNWD1S7JRG
-NEWS_API_KEY=9df1dbfec9da4b958a5bcc61ea0d8cd7
-FRED_API_KEY=2f1ec5a6d7c4091ea0804f99931fea52
-```
+| Variable | Description |
+|---|---|
+| `POSTGRES_USER` | Utilisateur PostgreSQL |
+| `POSTGRES_PASSWORD` | Mot de passe PostgreSQL |
+| `POSTGRES_DB` | Nom de la base de données |
+| `AIRFLOW_FERNET_KEY` | Clé de chiffrement Airflow |
+| `MLFLOW_TRACKING_URI` | URI du serveur MLflow |
 
 ---
 
