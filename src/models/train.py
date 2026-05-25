@@ -71,8 +71,9 @@ class ModelTrainer:
         # Log metrics to MLflow
         try:
             if mlflow.active_run():
-                mlflow.log_metric("f1_macro", report['accuracy'])
-        except:
+                mlflow.log_metric("f1_macro", report['macro avg']['f1-score'])
+                mlflow.log_metric("accuracy", report['accuracy'])
+        except Exception:
             pass
         
         logger.info(f"Evaluation Report:\n{classification_report(y_test, preds)}")

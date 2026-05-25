@@ -55,6 +55,10 @@ LABELS = {0: "Crush", 1: "Correction", 2: "Neutral", 3: "Bullish"}
 def read_root():
     return {"message": "Welcome to SentixPredict API", "status": "online"}
 
+@app.get("/health")
+def health_check():
+    return {"status": "ok", "model_loaded": model is not None}
+
 @app.post("/predict", response_model=PredictionResponse)
 def predict(request: PredictionRequest):
     if model is None:
@@ -70,8 +74,10 @@ def predict(request: PredictionRequest):
     
     try:
         df = pd.DataFrame([request.features])
-        # Reorder columns to match training order
         df = df.reindex(columns=FEATURE_ORDER)
+        missing = df.columns[df.iloc[0].isna()].tolist()
+        if missing:
+            raise HTTPException(status_code=422, detail=f"Missing features: {missing}")
         pred = model.predict(df)[0]
         prob = model.predict_proba(df)[0].tolist()
         return {

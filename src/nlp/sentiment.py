@@ -1,4 +1,4 @@
-from transformers import BertTokenizer, BertForSequenceClassification, pipeline
+from transformers import AutoTokenizer, AutoModelForSequenceClassification, pipeline
 import pandas as pd
 from src.utils.logger import setup_logger
 from src.config.config import Config
@@ -9,9 +9,9 @@ class SentimentAnalyzer:
     def __init__(self, model_name: str = Config.FINBERT_MODEL):
         logger.info(f"Initializing SentimentAnalyzer with model {model_name}")
         try:
-            self.tokenizer = BertTokenizer.from_pretrained(model_name)
-            self.model = BertForSequenceClassification.from_pretrained(model_name)
-            self.nlp = pipeline("sentiment-analysis", model=self.model, tokenizer=self.tokenizer)
+            tokenizer = AutoTokenizer.from_pretrained(model_name)
+            model = AutoModelForSequenceClassification.from_pretrained(model_name)
+            self.nlp = pipeline("text-classification", model=model, tokenizer=tokenizer)
         except Exception as e:
             logger.error(f"Failed to load NLP model: {e}")
             self.nlp = None
@@ -20,17 +20,15 @@ class SentimentAnalyzer:
         if not self.nlp:
             logger.warning("NLP pipeline not initialized")
             return []
-        
+
         results = self.nlp(texts)
-        # Convert to sentiment scores (-1 to 1)
-        # Assuming FinBERT-tone labels are Neutral, Positive, Negative
         scores = []
         for res in results:
-            label = res['label']
+            label = res['label'].lower()
             score = res['score']
-            if label == 'Positive':
+            if label == 'positive':
                 scores.append(score)
-            elif label == 'Negative':
+            elif label == 'negative':
                 scores.append(-score)
             else:
                 scores.append(0)

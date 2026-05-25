@@ -1,3 +1,4 @@
+import os
 import yfinance as yf
 import pandas as pd
 from src.utils.logger import setup_logger
@@ -21,6 +22,6 @@ class MarketDataLoader:
             return pd.DataFrame()
 
     def save_raw(self, df: pd.DataFrame, filename: str):
-        path = f"{Config.RAW_DATA_PATH}/{filename}"
+        path = os.path.join(Config.RAW_DATA_PATH, filename)
         df.to_csv(path)
         logger.info(f"Saved raw data to {path}")

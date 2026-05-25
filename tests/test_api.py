@@ -12,10 +12,18 @@ def test_predict_endpoint():
     payload = {
         "ticker": "QQQ",
         "features": {
+            "Close": 410.0,
+            "High": 415.0,
+            "Low": 405.0,
+            "Open": 408.0,
+            "Volume": 50000000.0,
             "RSI": 50.0,
             "MACD": 0.5,
+            "MACD_Signal": 0.3,
             "ATR": 1.2,
             "SMA_20": 400.0,
+            "SMA_50": 390.0,
+            "Volatility": 0.02,
             "sentiment_mean": 0.1
         }
     }

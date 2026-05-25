@@ -154,11 +154,10 @@ col_header1, col_header2 = st.columns([3, 1])
 with col_header1:
     st.markdown(f"<h1><span class='material-symbols-outlined' style='font-size: 40px; color: #79c0ff; vertical-align: bottom;'>monitoring</span> {ticker} | SentixPredict Pro</h1>", unsafe_allow_html=True)
 with col_header2:
+    if 'run_inference' not in st.session_state:
+        st.session_state.run_inference = False
     if st.button("🚀 Run Live Inference"):
         st.session_state.run_inference = True
-    else:
-        if 'run_inference' not in st.session_state:
-            st.session_state.run_inference = False
 
 # Layout: Chart + Analysis Sidebar
 col_chart, col_side = st.columns([3, 1])
