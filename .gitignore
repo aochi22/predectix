@@ -4,5 +4,5 @@ __pycache__/
 *.pyo
 data/processed/
 data/raw/
-models/
+/models/
 mlruns/

@@ -137,7 +137,8 @@ st.markdown(f"<style>{CUSTOM_CSS}</style>", unsafe_allow_html=True)
 
 # Sidebar
 st.sidebar.markdown(f"### <span class='material-symbols-outlined pro-icon'>settings</span> Settings", unsafe_allow_html=True)
-ticker = st.sidebar.text_input("Symbol", value=Config.DEFAULT_TICKER).upper()
+AVAILABLE_TICKERS = ["QQQ", "AAPL", "SPY", "MSFT", "NVDA"]
+ticker = st.sidebar.selectbox("Symbol", options=AVAILABLE_TICKERS, index=0)
 # API Endpoint (Internal)
 api_url = os.getenv("API_URL", "http://localhost:8000")
 
@@ -232,10 +233,8 @@ with col_chart:
         )
         st.plotly_chart(sent_fig, use_container_width=True)
     else:
-        st.warning(f"No processed data found for {ticker}. Please run ingestion first.")
-        if st.button("Trigger Ingestion"):
-            # This would call the ingestion script
-            st.info("Ingestion triggered... (simulation)")
+        st.warning(f"Aucune donnée trouvée pour **{ticker}**.")
+        st.info("Pour charger ce ticker, déclenche le DAG `sentix_pipeline` dans Airflow (http://localhost:8080) avec la variable `ticker={ticker}`.")
 
 with col_side:
     st.markdown(f"### <span class='material-symbols-outlined pro-icon'>analytics</span> Signal", unsafe_allow_html=True)

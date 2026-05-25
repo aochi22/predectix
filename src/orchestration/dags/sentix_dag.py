@@ -9,13 +9,16 @@ PROJECT_ROOT = os.path.abspath(os.path.join(DAG_DIR, "..", "..", "..")) # Points
 if PROJECT_ROOT not in sys.path:
     sys.path.append(PROJECT_ROOT)
 
+TICKERS = ["QQQ", "AAPL", "SPY", "MSFT", "NVDA"]
+
 def ingest_wrapper():
     from src.data.ingestion import run_ingestion
-    return run_ingestion()
+    for ticker in TICKERS:
+        run_ingestion(ticker)
 
 def train_wrapper():
-    from src.models.run_training import run_training
-    return run_training()
+    from src.models.run_training import run_training_multi
+    run_training_multi(TICKERS)
 
 default_args = {
     'owner': 'airflow',
