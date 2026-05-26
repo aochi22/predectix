@@ -109,7 +109,7 @@ services:
       - ./data:/opt/airflow/data
       - ./models:/opt/airflow/models
     ports:
-      - "8080:8080"
+      - "8088:8080"
     command: standalone
     depends_on:
       db:

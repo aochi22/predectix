@@ -4,6 +4,51 @@ import requests
 import plotly.graph_objects as go
 from src.config.config import Config
 import os
+import psycopg2
+from urllib.parse import urlparse
+
+POSTGRES_URL = os.getenv("POSTGRES_URL", "postgresql://user:password@db:5432/sentix")
+
+def get_db_conn():
+    p = urlparse(POSTGRES_URL)
+    return psycopg2.connect(
+        host=p.hostname, port=p.port or 5432,
+        dbname=p.path.lstrip("/"),
+        user=p.username, password=p.password
+    )
+
+@st.cache_data(ttl=10)
+def get_tickers_from_db():
+    try:
+        conn = get_db_conn()
+        cur = conn.cursor()
+        cur.execute("SELECT symbol, name FROM tickers WHERE active = TRUE ORDER BY id")
+        rows = cur.fetchall()
+        cur.close()
+        conn.close()
+        return rows
+    except Exception as e:
+        st.error(f"Erreur BD : {e}")
+        return [("QQQ", "Invesco QQQ ETF")]
+
+def add_ticker_to_db(symbol, name):
+    conn = get_db_conn()
+    cur = conn.cursor()
+    cur.execute(
+        "INSERT INTO tickers (symbol, name) VALUES (%s, %s) ON CONFLICT (symbol) DO UPDATE SET active = TRUE",
+        (symbol.upper(), name)
+    )
+    conn.commit()
+    cur.close()
+    conn.close()
+
+def deactivate_ticker_in_db(symbol):
+    conn = get_db_conn()
+    cur = conn.cursor()
+    cur.execute("UPDATE tickers SET active = FALSE WHERE symbol = %s", (symbol,))
+    conn.commit()
+    cur.close()
+    conn.close()
 
 # Page Config
 st.set_page_config(
@@ -14,7 +59,7 @@ st.set_page_config(
 )
 
 # Load Real Data
-@st.cache_data
+@st.cache_data(ttl=3600)
 def load_real_data(ticker):
     file_path = os.path.join(Config.PROCESSED_DATA_PATH, f"{ticker}_processed.csv")
     if os.path.exists(file_path):
@@ -137,10 +182,35 @@ st.markdown(f"<style>{CUSTOM_CSS}</style>", unsafe_allow_html=True)
 
 # Sidebar
 st.sidebar.markdown(f"### <span class='material-symbols-outlined pro-icon'>settings</span> Settings", unsafe_allow_html=True)
-AVAILABLE_TICKERS = ["QQQ", "AAPL", "SPY", "MSFT", "NVDA"]
-ticker = st.sidebar.selectbox("Symbol", options=AVAILABLE_TICKERS, index=0)
-# API Endpoint (Internal)
+ticker_rows = get_tickers_from_db()
+ticker_symbols = [row[0] for row in ticker_rows]
+ticker = st.sidebar.selectbox("Symbol", options=ticker_symbols, index=0)
 api_url = os.getenv("API_URL", "http://localhost:8000")
+
+st.sidebar.markdown("---")
+st.sidebar.markdown(f"### <span class='material-symbols-outlined pro-icon'>add_circle</span> Ajouter un ticker", unsafe_allow_html=True)
+with st.sidebar.form("add_ticker_form"):
+    new_symbol = st.text_input("Symbole (ex: TSLA)").strip().upper()
+    new_name   = st.text_input("Nom (ex: Tesla Inc.)")
+    submitted  = st.form_submit_button("Ajouter")
+    if submitted:
+        if new_symbol:
+            add_ticker_to_db(new_symbol, new_name)
+            st.success(f"{new_symbol} ajouté !")
+            st.cache_data.clear()
+            st.rerun()
+        else:
+            st.warning("Entre un symbole.")
+
+st.sidebar.markdown("---")
+st.sidebar.markdown(f"### <span class='material-symbols-outlined pro-icon'>manage_search</span> Tickers actifs", unsafe_allow_html=True)
+for symbol, name in ticker_rows:
+    col1, col2 = st.sidebar.columns([3, 1])
+    col1.write(f"**{symbol}** — {name}")
+    if col2.button("✕", key=f"del_{symbol}"):
+        deactivate_ticker_in_db(symbol)
+        st.cache_data.clear()
+        st.rerun()
 
 st.sidebar.markdown("---")
 st.sidebar.markdown(f"### <span class='material-symbols-outlined pro-icon'>layers</span> Pillars", unsafe_allow_html=True)
@@ -158,7 +228,23 @@ with col_header2:
     if 'run_inference' not in st.session_state:
         st.session_state.run_inference = False
     if st.button("🚀 Run Live Inference"):
-        st.session_state.run_inference = True
+        if df is None:
+            # Déclencher le DAG Airflow automatiquement
+            try:
+                resp = requests.post(
+                    "http://airflow:8080/api/v1/dags/sentix_pipeline/dagRuns",
+                    json={"conf": {}},
+                    auth=("admin", "admin"),
+                    timeout=5
+                )
+                if resp.status_code in (200, 409):
+                    st.success(f"Pipeline lancé pour **{ticker}** — données disponibles dans ~2 min. Recharge la page.")
+                else:
+                    st.error(f"Erreur Airflow ({resp.status_code}): {resp.text}")
+            except Exception as e:
+                st.error(f"Impossible de contacter Airflow : {e}")
+        else:
+            st.session_state.run_inference = True
 
 # Layout: Chart + Analysis Sidebar
 col_chart, col_side = st.columns([3, 1])
@@ -234,7 +320,7 @@ with col_chart:
         st.plotly_chart(sent_fig, use_container_width=True)
     else:
         st.warning(f"Aucune donnée trouvée pour **{ticker}**.")
-        st.info("Pour charger ce ticker, déclenche le DAG `sentix_pipeline` dans Airflow (http://localhost:8080) avec la variable `ticker={ticker}`.")
+        st.info(f"Clique sur **🚀 Run Live Inference** pour lancer automatiquement l'ingestion de **{ticker}**.")
 
 with col_side:
     st.markdown(f"### <span class='material-symbols-outlined pro-icon'>analytics</span> Signal", unsafe_allow_html=True)
@@ -264,12 +350,10 @@ with col_side:
                 label = data['label']
                 prob = data['probability']
                 
-                # Calculate gauge value and color theme
-                gauge_color = "#089981" if label in ["Bullish", "Neutral"] else "#f23645"
-                if label == "Crush": gauge_val = 12.5
-                elif label == "Correction": gauge_val = 37.5
-                elif label == "Neutral": gauge_val = 62.5
-                else: gauge_val = 87.5
+                # Gauge basée sur les probabilités pondérées
+                # prob = [crush, correction, neutral, bullish]
+                gauge_val = prob[0]*0 + prob[1]*33 + prob[2]*67 + prob[3]*100
+                gauge_color = "#089981" if gauge_val >= 50 else "#f23645"
 
                 # Custom Needle Gauge
                 fig_gauge = create_needle_gauge(gauge_val, label, gauge_color)

@@ -24,10 +24,10 @@ def run_training(ticker: str = Config.DEFAULT_TICKER):
     X_train = X_train.drop(columns=['next_return'], errors='ignore')
     X_test = X_test.drop(columns=['next_return'], errors='ignore')
     
-    trainer.train(X_train, y_train)
+    trainer.train(X_train, y_train, X_test, y_test)
     trainer.evaluate(X_test, y_test)
     trainer.save_model()
-    
+
     logger.info("Training complete.")
 
 def run_training_multi(tickers: list):
@@ -55,7 +55,7 @@ def run_training_multi(tickers: list):
     X_train = X_train.drop(columns=['next_return'], errors='ignore')
     X_test = X_test.drop(columns=['next_return'], errors='ignore')
 
-    trainer.train(X_train, y_train)
+    trainer.train(X_train, y_train, X_test, y_test)
     trainer.evaluate(X_test, y_test)
     trainer.save_model()
 
