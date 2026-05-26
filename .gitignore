@@ -2,7 +2,13 @@
 __pycache__/
 *.pyc
 *.pyo
-data/processed/
-data/raw/
-/models/
+*.pycache
+data/
+models/
 mlruns/
+results/
+notebooks/results/
+*.parquet
+*.pkl
+*.json.bak
+.DS_Store
