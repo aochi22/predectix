@@ -16,7 +16,7 @@ class Config:
     FINAL_DATA_PATH = os.path.join(DATA_PATH, "final")
     
     # NLP Config
-    FINBERT_MODEL = "yiyanghkust/finbert-tone"
+    FINBERT_MODEL = "ProsusAI/finbert"
     
     # Model Config
     MODEL_PATH = os.getenv("MODEL_PATH", "models/sentix_model.json")

@@ -29,9 +29,23 @@ def run_ingestion(ticker: str = Config.DEFAULT_TICKER):
     # Add technical indicators
     df = TechnicalIndicators.add_all(df)
     
-    # Mock sentiment for now (since we don't have real news fetcher logic fully implemented yet)
-    import numpy as np
-    df['sentiment_mean'] = np.random.uniform(-0.5, 0.5, size=len(df))
+    # Sentiment réel via FinBERT + RSS
+    try:
+        from src.data.rss_fetcher import fetch_news
+        from src.nlp.sentiment import SentimentAnalyzer
+        articles = fetch_news(max_per_source=20)
+        if articles:
+            analyzer = SentimentAnalyzer()
+            texts = [a["text"] for a in articles]
+            scores = analyzer.analyze_texts(texts)
+            sentiment_mean = sum(scores) / len(scores) if scores else 0.0
+            logger.info(f"Sentiment moyen du jour : {sentiment_mean:.4f}")
+        else:
+            sentiment_mean = 0.0
+    except Exception as e:
+        logger.warning(f"Sentiment fallback to 0.0 : {e}")
+        sentiment_mean = 0.0
+    df['sentiment_mean'] = sentiment_mean
     
     # Define target: 0: Crush, 1: Correction, 2: Neutral, 3: Bullish
     # Simple logic for target based on next day return

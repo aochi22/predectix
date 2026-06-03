@@ -6,6 +6,8 @@ import xgboost as xgb
 from src.config.config import Config
 from src.utils.logger import setup_logger
 import os
+import psycopg2
+from urllib.parse import urlparse
 
 logger = setup_logger(__name__)
 app = FastAPI(title="SentixPredict API")
@@ -89,6 +91,47 @@ def predict(request: PredictionRequest):
     except Exception as e:
         logger.error(f"Prediction error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/tickers")
+def get_tickers():
+    try:
+        url = os.getenv("POSTGRES_URL", "postgresql://user:password@db:5432/sentix")
+        p = urlparse(url)
+        conn = psycopg2.connect(
+            host=p.hostname, port=p.port or 5432,
+            dbname=p.path.lstrip("/"), user=p.username, password=p.password
+        )
+        cur = conn.cursor()
+        cur.execute("SELECT symbol, name FROM tickers WHERE active = TRUE ORDER BY id")
+        rows = [{"symbol": r[0], "name": r[1]} for r in cur.fetchall()]
+        cur.close()
+        conn.close()
+        return {"tickers": rows}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/data/{ticker}")
+def get_data(ticker: str):
+    path = os.path.join(Config.PROCESSED_DATA_PATH, f"{ticker}_processed.csv")
+    if not os.path.exists(path):
+        raise HTTPException(status_code=404, detail=f"No data for {ticker}")
+    df = pd.read_csv(path, index_col=0).tail(90)
+    df = df.dropna()
+    df.index = pd.to_datetime(df.index)
+    records = []
+    for date, row in df.iterrows():
+        records.append({
+            "date": date.strftime("%Y-%m-%d"),
+            "open":  round(float(row.get("Open",  0)), 2),
+            "high":  round(float(row.get("High",  0)), 2),
+            "low":   round(float(row.get("Low",   0)), 2),
+            "close": round(float(row.get("Close", 0)), 2),
+            "volume": int(row.get("Volume", 0)),
+            "rsi":   round(float(row.get("RSI",   50)), 2),
+            "macd":  round(float(row.get("MACD",   0)), 2),
+            "sentiment": round(float(row.get("sentiment_mean", 0)), 4),
+        })
+    return {"ticker": ticker, "data": records}
 
 if __name__ == "__main__":
     import uvicorn
