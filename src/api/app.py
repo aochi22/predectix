@@ -16,7 +16,9 @@ app = FastAPI(title="SentixPredict API")
 FEATURE_ORDER = [
     'Close', 'High', 'Low', 'Open', 'Volume',
     'RSI', 'MACD', 'MACD_Signal', 'ATR',
-    'SMA_20', 'SMA_50', 'Volatility', 'sentiment_mean'
+    'SMA_20', 'SMA_50', 'Volatility', 'sentiment_mean',
+    'BB_upper', 'BB_lower', 'BB_width',
+    'MACD_Hist', 'Momentum', 'Volume_Change',
 ]
 
 # Add CORS middleware

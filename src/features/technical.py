@@ -33,12 +33,25 @@ class TechnicalIndicators:
         return df
 
     @staticmethod
+    def add_bollinger(df: pd.DataFrame, period: int = 20):
+        sma = df['Close'].rolling(window=period).mean()
+        std = df['Close'].rolling(window=period).std()
+        df['BB_upper'] = sma + 2 * std
+        df['BB_lower'] = sma - 2 * std
+        df['BB_width'] = (df['BB_upper'] - df['BB_lower']) / sma
+        return df
+
+    @staticmethod
     def add_all(df: pd.DataFrame):
         logger.info("Adding technical indicators")
         df = TechnicalIndicators.add_rsi(df)
         df = TechnicalIndicators.add_macd(df)
         df = TechnicalIndicators.add_atr(df)
-        df['SMA_20'] = df['Close'].rolling(window=20).mean()
-        df['SMA_50'] = df['Close'].rolling(window=50).mean()
-        df['Volatility'] = df['Close'].pct_change().rolling(window=20).std()
+        df = TechnicalIndicators.add_bollinger(df)
+        df['SMA_20']       = df['Close'].rolling(window=20).mean()
+        df['SMA_50']       = df['Close'].rolling(window=50).mean()
+        df['Volatility']   = df['Close'].pct_change().rolling(window=20).std()
+        df['MACD_Hist']    = df['MACD'] - df['MACD_Signal']
+        df['Momentum']     = df['Close'] - df['Close'].shift(10)
+        df['Volume_Change']= df['Volume'].pct_change().rolling(window=5).mean()
         return df
