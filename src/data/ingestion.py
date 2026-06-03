@@ -11,7 +11,7 @@ def run_ingestion(ticker: str = Config.DEFAULT_TICKER):
     logger.info(f"Starting ingestion for {ticker}")
     
     loader = MarketDataLoader(ticker)
-    df = loader.fetch_ohlcv(period="1y")
+    df = loader.fetch_ohlcv(period="5y")
     
     if df.empty:
         logger.error("No data fetched. Aborting ingestion.")
