@@ -8,8 +8,9 @@ __pycache__/
 data/
 !frontend/src/data/
 !src/data/
-models/
+/models/
 mlruns/
+mlflow.db
 results/
 notebooks/results/
 *.parquet
