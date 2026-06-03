@@ -32,9 +32,9 @@ class ModelTrainer:
         mlflow.set_experiment("SentixPredict")
 
         params = {
-            'n_estimators': 100,
+            'n_estimators': 200,
             'learning_rate': 0.05,
-            'max_depth': 6,
+            'max_depth': 8,
             'objective': 'multi:softprob',
             'num_class': 4,
             'eval_metric': 'mlogloss',
