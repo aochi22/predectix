@@ -1,0 +1,15 @@
+pandas>=2.0.0
+numpy>=1.26.0,<2.0.0
+yfinance
+xgboost>=2.0.0
+scikit-learn>=1.4.0
+python-dotenv>=1.0.0
+mlflow
+email-validator>=2.0
+requests
+sqlalchemy<3
+psycopg2-binary
+feedparser>=6.0.0
+beautifulsoup4>=4.12.0
+transformers>=4.40.0
+torch>=2.0.0
