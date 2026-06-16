@@ -1,0 +1,95 @@
+# dvc.yaml — SentixPredict Pipeline reproductible
+# Exécuter via : make dvc-repro → dvc repro
+# Chaque étape est rejouée uniquement si ses dépendances changent.
+
+stages:
+
+  # ── Étape 1 : Données de marché ──────────────────────────────────────────
+  bootstrap_market:
+    cmd: python scripts/bootstrap_market_data.py
+    deps:
+      - scripts/bootstrap_market_data.py
+      - src/config/config.py
+    outs:
+      - data/raw/market/
+
+  # ── Étape 2 : Données macro FRED ─────────────────────────────────────────
+  bootstrap_fred:
+    cmd: python scripts/bootstrap_fred.py
+    deps:
+      - scripts/bootstrap_fred.py
+      - src/config/config.py
+    outs:
+      - data/raw/macro/
+
+  # ── Étape 3 : Corpus textuel ─────────────────────────────────────────────
+  # Le texte brut est CONSERVÉ — jamais purgé.
+  # Nécessaire pour : explicabilité /api/explain + reproductibilité DVC.
+  # Si FinBERT change de version → re-run run_finbert sur le même corpus.
+  bootstrap_news:
+    cmd: python scripts/bootstrap_gdelt.py
+    deps:
+      - scripts/bootstrap_gdelt.py
+      - src/config/config.py
+    outs:
+      - data/raw/news/
+
+  # ── Étape 4 : Inférence FinBERT ──────────────────────────────────────────
+  # Génère score [-1,+1] → news_corpus PostgreSQL
+  # Génère embedding 768d → ChromaDB + data/processed/embeddings/
+  run_finbert:
+    cmd: python -m src.nlp.sentiment --mode batch
+    deps:
+      - data/raw/news/
+      - src/nlp/sentiment.py
+      - src/nlp/embeddings.py
+      - src/config/config.py
+    outs:
+      - data/processed/embeddings/
+    metrics:
+      - reports/nlp_metrics.json:
+          cache: false
+    # Contenu de nlp_metrics.json :
+    # {
+    #   "model":               "ProsusAI/finbert",
+    #   "transformers_version": "4.38.x",
+    #   "articles_processed":   int,
+    #   "mean_sentiment_score": float,
+    #   "fear_index_mean":      float,
+    #   "processing_date":      "YYYY-MM-DD"
+    # }
+
+  # ── Étape 5 : Feature Engineering ────────────────────────────────────────
+  build_features:
+    cmd: python -m src.features.fusion --mode batch
+    deps:
+      - data/raw/market/
+      - data/raw/macro/
+      - data/processed/embeddings/
+      - src/features/technical.py
+      - src/features/fundamental.py
+      - src/features/institutional.py
+      - src/features/sentiment.py
+      - src/features/fusion.py
+      - src/config/config.py
+    outs:
+      - data/processed/features/
+
+  # ── Étape 6 : Entraînement ML ────────────────────────────────────────────
+  # 5 tickers × 5 horizons × 5 folds = 125 runs MLflow
+  train:
+    cmd: python -m src.models.train
+    deps:
+      - data/processed/features/
+      - src/models/train.py
+      - src/config/config.py
+    outs:
+      - models/
+    metrics:
+      - reports/metrics.json:
+          cache: false
+    plots:
+      - reports/plots/:
+          cache: false
+    # reports/metrics.json contient les métriques agrégées par ticker + horizon
+    # reports/plots/ contient les courbes walk-forward et les matrices de confusion

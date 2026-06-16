@@ -1,24 +1,59 @@
-fastapi
-uvicorn
-streamlit
-pandas
-numpy>=2.0.0
-yfinance
-alpha_vantage
-fredapi
-transformers
-torch
-xgboost
-scikit-learn
-shap
-sqlalchemy
-psycopg2-binary
-python-dotenv
-beautifulsoup4
-requests
-mlflow
-matplotlib
-plotly
-pytest
-httpx
-email-validator>=2.0.0
+# ── API Backend ──────────────────────────────────────────────────────────────
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+pydantic>=2.5.0
+python-dotenv>=1.0.0
+python-multipart>=0.0.9
+
+# ── Base de données ──────────────────────────────────────────────────────────
+sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.0
+alembic>=1.13.0
+
+# ── ML / Modélisation ────────────────────────────────────────────────────────
+xgboost>=2.0.0
+tensorflow>=2.15.0
+scikit-learn>=1.4.0
+imbalanced-learn>=0.12.0
+shap>=0.44.0
+mlflow>=2.10.0
+dvc>=3.0.0
+
+# ── NLP ──────────────────────────────────────────────────────────────────────
+transformers>=4.38.0
+torch>=2.2.0
+chromadb>=0.5.0
+
+# ── Data Collection ──────────────────────────────────────────────────────────
+yfinance>=0.2.36
+fredapi>=0.5.0
+praw>=7.7.0
+feedparser>=6.0.0
+requests>=2.31.0
+google-cloud-bigquery>=3.17.0
+alpha-vantage>=2.3.1
+
+# ── Feature Engineering ──────────────────────────────────────────────────────
+ta>=0.11.0
+pandas>=2.1.0
+numpy>=1.26.0
+pandas-market-calendars>=4.3.0
+pytrends>=4.9.0
+
+# ── Orchestration ────────────────────────────────────────────────────────────
+apache-airflow>=2.8.0
+
+# ── Tests ────────────────────────────────────────────────────────────────────
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-asyncio>=0.23.0
+httpx>=0.26.0
+
+# ── Qualité de code ──────────────────────────────────────────────────────────
+ruff>=0.1.0
+black>=24.0.0
+mypy>=1.8.0
+
+# ── Utilitaires ──────────────────────────────────────────────────────────────
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4

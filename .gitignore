@@ -1,19 +1,57 @@
+# ── Secrets — JAMAIS commités ────────────────────────────────────────────────
 .env
+*.env
+!.env.example
+secrets/
+bigquery_key.json
+*.pem
+*.key
+
+# ── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+dist/
+build/
+
+# ── Data — versionnée par DVC, pas par Git ───────────────────────────────────
+data/raw/
+data/processed/
+data/final/
+!data/.gitkeep
+# Les fichiers .dvc sont committés (métadonnées DVC)
+*.dvc
+!.dvc/config
+!dvc.yaml
+!dvc.lock
+
+# ── Modèles ML ───────────────────────────────────────────────────────────────
+models/
+!models/.gitkeep
+
+# ── MLflow ───────────────────────────────────────────────────────────────────
+mlruns/
+mlflow_artifacts/
+
+# ── Node / Frontend ──────────────────────────────────────────────────────────
 node_modules/
 frontend/dist/
-__pycache__/
-*.pyc
-*.pyo
-*.pycache
-data/
-!frontend/src/data/
-!src/data/
-/models/
-mlruns/
-mlflow.db
-results/
-notebooks/results/
-*.parquet
-*.pkl
-*.json.bak
+frontend/.env
+
+# ── Docker ───────────────────────────────────────────────────────────────────
+postgres_data/
+chroma_data/
+airflow_logs/
+
+# ── Reports (générés automatiquement) ────────────────────────────────────────
+reports/plots/
+!reports/.gitkeep
+
+# ── IDE ──────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
 .DS_Store
